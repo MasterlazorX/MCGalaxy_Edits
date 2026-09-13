@@ -30,19 +30,18 @@ namespace MCGalaxy.Commands.CPE
                     new CommandPerm(LevelPermission.Operator, "can change the model of bots") }; }
         }
         public override CommandAlias[] Aliases {
-            get { return new[] { new CommandAlias("XModel", "-own") }; }
+            get { return new[] {
+                new CommandAlias("XModel"),
+                new CommandAlias("OModel", OTHER_FLAG)
+            }; }
         }
 
         public override void Use(Player p, string message, CommandData data) {
-            if (message.IndexOf(' ') == -1) {
-                message = "-own " + message;
-                message = message.TrimEnd();
-            }
             UseBotOrOnline(p, data, message, "model");
         }
         
         protected override void SetBotData(Player p, PlayerBot bot, string model) {
-            model = ParseModel(p, bot, model);
+            model = PlayerOperations.ParseModel(p, bot, model);
             if (model == null) return;
             bot.UpdateModel(model);
             
@@ -51,53 +50,16 @@ namespace MCGalaxy.Commands.CPE
         }
         
         protected override void SetOnlineData(Player p, Player who, string model) {
-            string orig = model;
-            model = ParseModel(p, who, model);
-            if (model == null) return;
-            who.UpdateModel(model);
-            
-            if (p != who) {
-                Chat.MessageFrom(who, "λNICK &Shad " + who.pronouns.Object + " model changed to &c" + model);
-            } else {
-                who.Message("Changed your own model to &c" + model);
-            }
-            
-            if (!model.CaselessEq("humanoid")) {
-                Server.models.Update(who.name, model);
-            } else {
-                Server.models.Remove(who.name);
-            }
-            Server.models.Save();
-            
-            // Remove model scale too when resetting model
-            if (orig.Length == 0) CmdModelScale.UpdateSavedScale(who);
-        }
-        
-        static string ParseModel(Player dst, Entity e, string model) {
-            // Reset entity's model
-            if (model.Length == 0) {
-                e.ScaleX = 0; e.ScaleY = 0; e.ScaleZ = 0;
-                return "humanoid";
-            }
-            
-            model = model.ToLower();
-            model = model.Replace(':', '|'); // since users assume : is for scale instead of |.
-            
-            float max = ModelInfo.MaxScale(e, model);
-            // restrict player model scale, but bots can have unlimited model scale
-            if (ModelInfo.GetRawScale(model) > max) {
-                dst.Message("&WScale must be {0} or less for {1} model",
-                            max, ModelInfo.GetRawModel(model));
-                return null;
-            }
-            return model;
+            PlayerOperations.SetModel(p, who, model);
         }
 
         public override void Help(Player p) {
-            p.Message("&T/Model [name] [model] &H- Sets the model of that player.");
-            p.Message("&T/Model bot [name] [model] &H- Sets the model of that bot.");
-            p.Message("&HUse &T/Help Model models &Hfor a list of models.");
-            p.Message("&HUse &T/Help Model scale &Hfor how to scale a model.");
+            p.Message("&T/Model <model> &H- Sets your own model.");
+            p.Message("&T/OModel [name] <model> &H- Sets the model of other player.");
+            p.Message("&T/Model bot [name] <model> &H- Sets the model of that bot.");
+            p.Message("&H Leave <model> blank to reset it.");
+            p.Message("&H  Use &T/Help Model models &Hfor a list of models.");
+            p.Message("&H  Use &T/Help Model scale &Hfor how to scale a model.");
         }
         
         public override void Help(Player p, string message) {
