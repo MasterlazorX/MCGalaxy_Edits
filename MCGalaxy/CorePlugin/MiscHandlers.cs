@@ -66,6 +66,9 @@ namespace MCGalaxy.Core {
                 p.Message("You cannot use &T/Fly &Son this map.");
                 p.isFlying = false;
             }
+            if (p.Loading) {
+                p.SendCurrentEnv();
+            }
             if (p.level.name.CaselessEq("anarchy") || p.level.name.CaselessEq("main")) {
                     p.SendCurrentEnv();
                     return;
