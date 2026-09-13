@@ -48,6 +48,7 @@ namespace MCGalaxy.Core {
             OnChangedZoneEvent.Call(p);
             p.SendCurrentTextures();
             p.SendCurrentBlockPermissions();
+            p.SendCurrentEnv();
             
             // TODO: unshow old zones here??
             Zone[] zones = level.Zones.Items;
@@ -65,9 +66,6 @@ namespace MCGalaxy.Core {
             if (p.isFlying && !Hacks.CanUseFly(p)) {
                 p.Message("You cannot use &T/Fly &Son this map.");
                 p.isFlying = false;
-            }
-            if (p.Loading) {
-                p.SendCurrentEnv();
             }
             if (p.level.name.CaselessEq("anarchy") || p.level.name.CaselessEq("main")) {
                     p.SendCurrentEnv();
