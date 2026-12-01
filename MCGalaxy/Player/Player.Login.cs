@@ -119,7 +119,7 @@ namespace MCGalaxy
             string joinMsg = "&a+ λFULL &S" + PlayerInfo.GetLoginMessage(this);
             //for now, we'll only have the betacraft message show as its primarily a ClassiCube server with a BetaCraft option, might change later.
             //string classicubeMsg = "λFULL &Sconnected through &qClassiCube";
-            string betacraftMsg = "λFULL &Sconnected through &sBetaCraft/Mojang";
+            string betacraftMsg = "λFULL &Sconnected through BetaCraft/Mojang";
             if (hidden) joinMsg = "&8(hidden)" + joinMsg;
             
             if (Server.Config.GuestJoinsNotify || Rank > LevelPermission.Guest) {
