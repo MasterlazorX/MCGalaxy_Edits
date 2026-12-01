@@ -53,9 +53,9 @@ namespace MCGalaxy.DB
         internal static void CommonCoreLine(Player p, string fullName, string name, Group grp, int messages) {
             p.Message("{0} &S({1}) has:", fullName, name);
             if (name.Contains("+"))
-                p.Message("  Authentication using &qClassiCube");
+                p.Message("  Authentication through &qClassiCube");
             if (!name.Contains("+")) {
-                p.Message("  Authentication using &cMojang");
+                p.Message("  Authentication through &nBetaCraft/Mojang");
                 p.Message(" (via BetaCraft or Java Edition ViaFabricPlus mod)");
             }
             p.Message("  Rank of {0}&S, wrote &a{1} &Smessages", grp.ColoredName, messages);
