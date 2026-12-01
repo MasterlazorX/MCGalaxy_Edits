@@ -117,12 +117,17 @@ namespace MCGalaxy
             Server.Background.QueueOnce(ShowAltsTask, name, TimeSpan.Zero);
 
             string joinMsg = "&a+ λFULL &S" + PlayerInfo.GetLoginMessage(this);
-            string betacraftMsg = "λFULL &Sis using BetaCraft/Mojang authentication";
+            //for now, we'll only have the betacraft message show as its primarily a ClassiCube server with a BetaCraft option, might change later.
+            //string classicubeMsg = "λFULL &Sconnected through &qClassiCube";
+            string betacraftMsg = "λFULL &Sconnected through &sBetaCraft/Mojang";
             if (hidden) joinMsg = "&8(hidden)" + joinMsg;
             
             if (Server.Config.GuestJoinsNotify || Rank > LevelPermission.Guest) {
                 Chat.MessageFrom(ChatScope.All, this, joinMsg, null, Chat.FilterVisible(this), !hidden);
-                if (!name.Contains("+")) {
+                //if (name.Contains("+")) {
+                    //Chat.MessageFrom(ChatScope.All, this, classicubeMsg, null, Chat.FilterVisible(this), !hidden);
+                //}
+                if (name.Contains("-")) {
                     Chat.MessageFrom(ChatScope.All, this, betacraftMsg, null, Chat.FilterVisible(this), !hidden);
                 }
             }
