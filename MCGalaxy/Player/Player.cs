@@ -563,6 +563,8 @@ namespace MCGalaxy {
         public override string GetSpawnName (Player target) {
             //return p.color + p.truename + possession;
             string nametag = color + truename;
+            //This is to allow BetaCraft players to see each other's skins by only changing the floating name tag.
+            if (nametag.Contains("-") && !possessed) return nametag.Replace("-", "");
             if (!possessed) return nametag;
             
             Player controller = PlayerInfo.FindExact(following);
