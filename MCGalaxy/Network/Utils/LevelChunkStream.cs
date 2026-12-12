@@ -232,6 +232,22 @@ namespace MCGalaxy.Network
                     }
                     if (bIndex > 0) stream2.Write(buffer2, 0, bIndex);
                 }
+            } else if (!s.hasExtBlocks && !s.hasBlockDefs) {
+                for (int i = 0; i < blocks.Length; i++) 
+                {
+                    byte block = blocks[i];
+                    if (block == Block.custom_block) {
+                        buffer[bIndex] = convExt[lvl.GetExtTile(i)];
+                    } else {
+                        buffer[bIndex] = conv[block];
+                    }
+                    
+                    bIndex++;
+                    if (bIndex == bufferSize) {
+                        dst.chunkValue = (byte)(i * progScale);
+                        stream.Write(buffer, 0, bufferSize); bIndex = 0;
+                    }
+                }
             } else {
                 for (int i = 0; i < blocks.Length; i++) 
                 {
