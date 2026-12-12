@@ -58,8 +58,8 @@ namespace MCGalaxy.Network
                 case Opcode.CpeCustomBlockSupportLevel:
                     return left < 2 ? 0 : 2; // only ever one level anyways
                 default:
-                    if (player.Session.ClientName().CaselessContains("ClassiCube")) {
-                        player.Leave("Unhandled opcode! Is ''Allow custom blocks'' enabled?", true);
+                    if (s.hasCustomBlocks) { 
+                        player.Leave("Client error! Is ''Allow custom blocks'' enabled in options?", true);
                     } else {
                         player.Leave("Unhandled opcode \"" + buffer[offset] + "\"!", true);
                     }
