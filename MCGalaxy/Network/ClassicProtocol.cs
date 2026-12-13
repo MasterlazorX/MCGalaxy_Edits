@@ -58,7 +58,7 @@ namespace MCGalaxy.Network
                 case Opcode.CpeCustomBlockSupportLevel:
                     return left < 2 ? 0 : 2; // only ever one level anyways
                 default:
-                    if (player.hasCustomBlocks) { 
+                    if (player.Supports(CpeExt.CustomBlocks)) { 
                         player.Leave("Client error! Is ''Allow custom blocks'' enabled in options?", true);
                     } else {
                         player.Leave("Unhandled opcode \"" + buffer[offset] + "\"!", true);
