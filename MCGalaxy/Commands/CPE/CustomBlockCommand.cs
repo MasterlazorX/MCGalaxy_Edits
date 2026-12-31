@@ -38,7 +38,9 @@ namespace MCGalaxy.Commands.CPE
 
         public static void Execute(Player p, string message, CommandData data, bool global, string cmd) {
             string[] parts = message.SplitSpaces(4);
-            Level lvl = p.IsSuper ? null : p.level;
+            Level lvl = p.level;
+            
+            if (!global && !LevelInfo.Check(p, data.Rank, lvl, "change custom blocks in this level")) return;
 
             BlockDefinitionsArgs args = new BlockDefinitionsArgs();
             args.global = global;
@@ -130,12 +132,9 @@ namespace MCGalaxy.Commands.CPE
             if (map == null) return null;
             
             LevelConfig cfg = LevelInfo.GetConfig(map);
-            AccessController visit = new LevelAccessController(cfg, map, true);
+            AccessController visit = new LevelVisitAccessController(cfg, map);
             
-            if (!visit.CheckDetailed(p, data.Rank)) {
-                p.Message("Hence, you cannot copy custom blocks from that level"); 
-                return null;
-            }
+            if (!visit.CheckAction(p, data.Rank, "copy custom blocks from that level")) return null;
             
             coloredMap  = cfg.Color + map;
             string path = Paths.MapBlockDefs(map);
@@ -958,6 +957,7 @@ namespace MCGalaxy.Commands.CPE
         public override string name { get { return "LevelBlock"; } }
         public override string shortcut { get { return "lb"; } }
         public override string type { get { return CommandTypes.Building; } }
+        public override bool museumUsable { get { return false; } }
         public override LevelPermission defaultRank { get { return LevelPermission.Admin; } }
         public override bool SuperUseable { get { return false; } }
 

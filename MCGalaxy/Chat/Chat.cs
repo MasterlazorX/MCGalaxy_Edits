@@ -198,7 +198,10 @@ namespace MCGalaxy {
             // Filter out bad words
             if (Server.Config.ProfanityFiltering) msg = ProfanityFilter.Parse(msg);
             
-            OnChatEvent.Call(scope, source, ref msg, arg, ref filter, relay);
+            bool cancel = false;
+            OnChatEvent.Call(scope, source, ref msg, arg, ref filter, relay, ref cancel);
+            if (cancel) return;
+
             foreach (Player pl in players) 
             {
                 if (Ignoring(pl, source)) continue;

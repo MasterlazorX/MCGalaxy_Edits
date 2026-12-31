@@ -24,6 +24,7 @@ namespace MCGalaxy.Commands.CPE
         public override string name { get { return "Environment"; } }
         public override string shortcut { get { return "Env"; } }
         public override string type { get { return CommandTypes.World; } }
+        public override bool museumUsable { get { return false; } }
         public override LevelPermission defaultRank { get { return LevelPermission.Operator; } }
 
         public override void Use(Player p, string message, CommandData data) {
@@ -58,6 +59,8 @@ namespace MCGalaxy.Commands.CPE
         
         internal static bool Handle(Player p, Level lvl, string type, string value, EnvConfig cfg, string area) {
             if (type.CaselessEq("preset")) {
+                if (!Formatter.ValidFilename(p, value)) return false;
+                
                 EnvPreset preset = EnvPreset.Find(value);
                 if (preset == null) { ExplainPresets(p); return false; }
                 

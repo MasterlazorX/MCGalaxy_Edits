@@ -50,16 +50,19 @@ namespace MCGalaxy.Util.Imaging
         const int PNG_COLOR_GRAYSCALE_A = 4;
         const int PNG_COLOR_RGB_A       = 6;
 
-        static Pixel ExpandRGB(byte bitsPerSample, int r, int g, int b) {
+        // rescales a 'bits per sample' value to 8 bits per sample
+        static int RescaledValue(byte bitsPerSample, byte[] src, int offset) {
+            // NOTE: value is always encoded as 16 bit unsigned integer, even when bps <= 8           
+            if (bitsPerSample == 16) 
+                return src[offset]; // higher 8 bits of 16 bit samples
+            
+            int value = src[offset + 1];         
             switch (bitsPerSample) {
-                case 1:
-                    r *= SCALE_1BPP; g *= SCALE_1BPP; b *= SCALE_1BPP; break;
-                case 2:
-                    r *= SCALE_2BPP; g *= SCALE_2BPP; b *= SCALE_2BPP; break;
-                case 4:
-                    r *= SCALE_4BPP; g *= SCALE_4BPP; b *= SCALE_4BPP; break;
+                case 1:  return value * SCALE_1BPP;
+                case 2:  return value * SCALE_2BPP;
+                case 4:  return value * SCALE_4BPP;
+                default: return value;
             }
-            return new Pixel((byte)r, (byte)g, (byte)b, 0);
         }
 
         static byte[] samplesPerPixel = new byte [] { 1, 0, 3, 1, 2, 0, 4 };
@@ -84,6 +87,7 @@ namespace MCGalaxy.Util.Imaging
                 int offset   = AdvanceOffset(4 + 4);
                 int dataSize = MemUtils.ReadI32_BE(src, offset + 0);
                 int fourCC   = MemUtils.ReadI32_BE(src, offset + 4);
+                if (dataSize < 0) Fail("data size");
 
                 switch (fourCC) {
                         // 11.2.2 IHDR Image header
@@ -94,15 +98,17 @@ namespace MCGalaxy.Util.Imaging
 
                             bmp.Width  = MemUtils.ReadI32_BE(src, offset + 0);
                             bmp.Height = MemUtils.ReadI32_BE(src, offset + 4);
-                            if (bmp.Width  < 0 || bmp.Width  > MAX_PNG_DIMS) Fail("too wide");
-                            if (bmp.Height < 0 || bmp.Height > MAX_PNG_DIMS) Fail("too tall");
+                            
+                            if (bmp.Width <= 0 || bmp.Height <= 0) Fail("pixels size must be >= 0");
+                            if (bmp.Width  > MAX_PNG_DIMS) Fail("too wide");
+                            if (bmp.Height > MAX_PNG_DIMS) Fail("too tall");
 
                             bitsPerSample = src[offset + 8];
                             colorspace    = src[offset + 9];
-                            if (bitsPerSample == 16) Fail("16 bpp");
 
+                            if (rowExpander != null) Fail("multiple headers");
                             rowExpander = GetRowExpander(colorspace, bitsPerSample);
-                            if (rowExpander == null) Fail("Colorspace/bpp combination");
+                            if (rowExpander == null) Fail("Unsupported colorspace/bpp " + colorspace + "," + bitsPerSample);
 
                             if (src[offset + 10] != 0) Fail("Compression method");
                             if (src[offset + 11] != 0) Fail("Filter");
@@ -139,8 +145,8 @@ namespace MCGalaxy.Util.Imaging
                                 offset = AdvanceOffset(dataSize);
 
                                 // RGB is always two bytes
-                                byte rgb  = src[offset + 1];
-                                trnsColor = ExpandRGB(bitsPerSample, rgb, rgb, rgb);
+                                int rgb   = RescaledValue(bitsPerSample, src, offset + 0);
+                                trnsColor = new Pixel((byte)rgb, (byte)rgb, (byte)rgb, 0);
                             } else if (colorspace == PNG_COLOR_INDEXED) {
                                 if (dataSize > MAX_PALETTE) Fail("tRNS size");
 
@@ -158,10 +164,10 @@ namespace MCGalaxy.Util.Imaging
                                 offset = AdvanceOffset(dataSize);
 
                                 // R,G,B are always two bytes
-                                byte r = src[offset + 1];
-                                byte g = src[offset + 3];
-                                byte b = src[offset + 5];
-                                trnsColor = ExpandRGB(bitsPerSample, r, g, b);
+                                int r = RescaledValue(bitsPerSample, src, offset + 0);
+                                int g = RescaledValue(bitsPerSample, src, offset + 2);
+                                int b = RescaledValue(bitsPerSample, src, offset + 4);
+                                trnsColor = new Pixel((byte)r, (byte)g, (byte)b, 0);
                             } else {
                                 Fail("tRNS/colorspace combination");
                             }
@@ -381,12 +387,30 @@ namespace MCGalaxy.Util.Imaging
             }
         }
 
+        static void Expand_GRAYSCALE_16(int width, Pixel[] palette, byte[] src, Pixel* dst) {
+            for (int i = 0; i < width; i++)
+            {
+                byte rgb = src[i * 2]; // higher 8 bits of 16 bit samples
+                dst[i]   = new Pixel(rgb, rgb, rgb, 255);
+            }
+        }
+
         static void Expand_RGB_8(int width, Pixel[] palette, byte[] src, Pixel* dst) {
             for (int i = 0; i < width; i++)
             {
                 byte r = src[i * 3 + 0];
                 byte g = src[i * 3 + 1];
                 byte b = src[i * 3 + 2];
+                dst[i] = new Pixel(r, g, b, 255);
+            }
+        }
+        
+        static void Expand_RGB_16(int width, Pixel[] palette, byte[] src, Pixel* dst) {
+            for (int i = 0; i < width; i++)
+            {
+                byte r = src[i * 6 + 0]; // higher 8 bits of 16 bit samples
+                byte g = src[i * 6 + 2]; // higher 8 bits of 16 bit samples
+                byte b = src[i * 6 + 4]; // higher 8 bits of 16 bit samples
                 dst[i] = new Pixel(r, g, b, 255);
             }
         }
@@ -416,6 +440,15 @@ namespace MCGalaxy.Util.Imaging
             }
         }
 
+        static void Expand_GRAYSCALE_A_16(int width, Pixel[] palette, byte[] src, Pixel* dst) {
+            for (int i = 0; i < width; i++)
+            {
+                byte rgb = src[i * 4 + 0]; // higher 8 bits of 16 bit samples
+                byte a   = src[i * 4 + 2]; // higher 8 bits of 16 bit samples
+                dst[i] = new Pixel(rgb, rgb, rgb, a);
+            }
+        }
+
         static void Expand_RGB_A_8(int width, Pixel[] palette, byte[] src, Pixel* dst) {
             for (int i = 0; i < width; i++)
             {
@@ -423,6 +456,17 @@ namespace MCGalaxy.Util.Imaging
                 byte g = src[i * 4 + 1];
                 byte b = src[i * 4 + 2];
                 byte a = src[i * 4 + 3];
+                dst[i] = new Pixel(r, g, b, a);
+            }
+        }
+
+        static void Expand_RGB_A_16(int width, Pixel[] palette, byte[] src, Pixel* dst) {
+            for (int i = 0; i < width; i++)
+            {
+                byte r = src[i * 8 + 0]; // higher 8 bits of 16 bit samples
+                byte g = src[i * 8 + 2]; // higher 8 bits of 16 bit samples
+                byte b = src[i * 8 + 4]; // higher 8 bits of 16 bit samples
+                byte a = src[i * 8 + 6]; // higher 8 bits of 16 bit samples
                 dst[i] = new Pixel(r, g, b, a);
             }
         }
@@ -436,12 +480,14 @@ namespace MCGalaxy.Util.Imaging
                             case 2:  return Expand_GRAYSCALE_2;
                             case 4:  return Expand_GRAYSCALE_4;
                             case 8:  return Expand_GRAYSCALE_8;
+                            case 16: return Expand_GRAYSCALE_16;
                     }
                     return null;
 
                 case PNG_COLOR_RGB:
                     switch (bitsPerSample) {
                             case 8:  return Expand_RGB_8;
+                            case 16: return Expand_RGB_16;
                     }
                     return null;
 
@@ -457,12 +503,14 @@ namespace MCGalaxy.Util.Imaging
                 case PNG_COLOR_GRAYSCALE_A:
                     switch (bitsPerSample) {
                             case 8:  return Expand_GRAYSCALE_A_8;
+                            case 16: return Expand_GRAYSCALE_A_16;
                     }
                     return null;
 
                 case PNG_COLOR_RGB_A:
                     switch (bitsPerSample) {
                             case 8:  return Expand_RGB_A_8;
+                            case 16: return Expand_RGB_A_8;
                     }
                     return null;
             }

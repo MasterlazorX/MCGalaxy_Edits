@@ -94,6 +94,7 @@ namespace MCGalaxy {
             return path.Substring(path.LastIndexOf(Path.DirectorySeparatorChar) + 1);
         }
         
+        /// <summary> Returns number of latest auto backup for given map, otherwise 0 </summary>
         public static int LatestBackup(string map) {
             string root = BackupBasePath(map);
             string[] backups = Directory.GetDirectories(root);
@@ -116,38 +117,7 @@ namespace MCGalaxy {
             
             return (LatestBackup(map) + 1).ToString();
         }
-
-        public const string LATEST_MUSEUM_FLAG = "*latest";
-        /// <summary>
-        /// Returns true if a file was found for the given map with the given backup number.
-        /// Supports LATEST_FLAG as backup number to return latest backup path.
-        /// </summary>
-        public static bool GetBackupPath(Player p, string map, string backupNumber, out string path) {
-            if (!Directory.Exists(BackupBasePath(map))) {
-                p.Message("Level \"{0}\" has no backups.", map);
-                path = null;
-                return false;
-            }
-            if (backupNumber == LATEST_MUSEUM_FLAG) {
-                int latest = LatestBackup(map);
-                if (latest == 0) {
-                    p.Message("&WLevel \"{0}\" does not have any numbered backups, " +
-                        "so the latest backup could not be determined.", map);
-                    path = null;
-                    return false;
-                }
-                backupNumber = latest.ToString();
-            }
-
-            path = BackupFilePath(map, backupNumber);
-
-            if (!File.Exists(path)) {
-                p.Message("Backup \"{0}\" for {1} could not be found.", backupNumber, map);
-                return false;
-            }
-
-            return true;
-        }
+        
 
         /// <summary> Relative path of a level's property file </summary>
         public static string PropsPath(string name) {
@@ -170,15 +140,13 @@ namespace MCGalaxy {
         
         public static bool Check(Player p, LevelPermission plRank, string map, string action, out LevelConfig cfg) {
             Level lvl; cfg = GetConfig(map, out lvl);
-            if (p.IsConsole) return true;
             if (lvl != null) return Check(p, plRank, lvl, action);
+             
+            AccessController visit = new LevelVisitAccessController(cfg, map);
+            AccessController build = new LevelBuildAccessController(cfg, map);
             
-            AccessController visit = new LevelAccessController(cfg, map, true);
-            AccessController build = new LevelAccessController(cfg, map, false);
-            if (!visit.CheckDetailed(p, plRank) || !build.CheckDetailed(p, plRank)) {
-                p.Message("Hence, you cannot {0}.", action); return false;
-            }
-            return true;
+            return visit.CheckAction(p, plRank, action) 
+                && build.CheckAction(p, plRank, action);
         }
         
         public static bool Check(Player p, LevelPermission plRank, string map, string action) {
@@ -187,15 +155,13 @@ namespace MCGalaxy {
         }
         
         public static bool Check(Player p, LevelPermission plRank, Level lvl, string action) {
-            if (p.IsConsole) return true;
-            if (!lvl.VisitAccess.CheckDetailed(p, plRank) || !lvl.BuildAccess.CheckDetailed(p, plRank)) {
-                p.Message("Hence, you cannot {0}.", action); return false;
-            }
-            return true;
+            return lvl.VisitAccess.CheckAction(p, plRank, action) 
+                && lvl.BuildAccess.CheckAction(p, plRank, action);
         }
         
         public static bool ValidName(string map) {
-            foreach (char c in map) {
+            foreach (char c in map) 
+            {
                 if (!SqlUtils.ValidNameChar(c)) return false;
             }
             return true;
